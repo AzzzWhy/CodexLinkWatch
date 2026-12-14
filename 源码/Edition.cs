@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -75,7 +75,7 @@ internal static class Edition {
   try{StartStrict("");}
   catch(Exception e){
    Home.Error("launch_wss",e);
-   if(MessageBox.Show("无法验证或打开 WSS 专用版，已停止启动。是否改用官方原版？原版允许回退到 HTTPS。","Codex 流量卫士",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes){
+   if(MessageBox.Show(Ui.L("无法验证或打开 WSS 专用版，已停止启动。是否改用官方原版？原版允许回退到 HTTPS。","The WSS-only engine could not be verified or launched. Switch to the official engine? It can fall back to HTTPS."),Ui.Name,MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes){
     Save(false);Home.StartDesktop();
    }
   }

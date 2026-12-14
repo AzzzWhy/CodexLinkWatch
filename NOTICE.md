@@ -1,6 +1,8 @@
 # 发行内容与许可
 
-CodexLinkWatch 1.2.0 是 AzzzWhy 发布的独立社区工具。本项目新增部分由 AI（OpenAI Codex）根据需求生成、测试和整理。名称中的 Codex 仅说明适配对象，OpenAI 未签发此独立构建，也未为项目背书。
+**简体中文** · [English](NOTICE.en.md)
+
+CodexLinkWatch 1.3.0 是 AzzzWhy 发布的独立社区工具。本项目新增部分由 AI（OpenAI Codex）根据需求生成、测试和整理。名称中的 Codex 仅说明适配对象，OpenAI 未签发此独立构建，也未为项目背书。
 
 ## 新增代码
 
@@ -19,6 +21,7 @@ CodexLinkWatch 1.2.0 是 AzzzWhy 发布的独立社区工具。本项目新增�
 
 ## 本发行版做了哪些改动
 
+- v1.3.0 为卫士、托盘菜单和插件说明增加中英文支持，提供英文脚本入口和固定状态码。独立引擎与 v1.2.0 的文件相同。
 - [连接策略补丁](WSS/codex-0.177.4-wss-only.patch) 修改 Responses 传输选择、失败重试和回退处理，要求模型 WebSocket 使用 `wss://`。停止在专用版启用只支持 HTTP 的异步压缩。
 - [帧计量补丁](WSS/linkwatch-wire.patch) 在 WebSocket 帧读写层加入可选长度回调，在模型连接中启用，按进程把累计收发字节写入本地 CSV。
 - [构建脚本](WSS/构建记录/从源码重建.ps1) 使用固定归档、对应版本号和本地依赖路径，调整清单与锁文件。构建时会在改动过的上游文件注明修改。

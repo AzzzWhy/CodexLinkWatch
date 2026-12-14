@@ -1,8 +1,10 @@
 # 从源码构建和复核
 
+**简体中文** · [English](BUILD.en.md)
+
 [返回首页](../README.md) · [许可和改动](../NOTICE.md) · [测试范围](TESTING.md)
 
-正常使用可直接下载 [Windows x64 发行包](https://github.com/AzzzWhy/CodexLinkWatch/releases/tag/v1.2.0)。下面步骤用于审阅代码或在自己的环境中重建。请使用独立源码目录和 Windows 上的 64 位 PowerShell 7，先阅读脚本。构建输出与测试临时目录请放在仓库和个人 Codex 目录之外。
+正常使用可直接下载 [Windows x64 发行包](https://github.com/AzzzWhy/CodexLinkWatch/releases/tag/v1.3.0)。下面步骤用于审阅代码或在自己的环境中重建。请使用独立源码目录和 Windows 上的 64 位 PowerShell 7，先阅读脚本。构建输出与测试临时目录请放在仓库和个人 Codex 目录之外。
 
 ## 构建流量卫士
 
@@ -11,9 +13,12 @@
 ```powershell
 .\构建.ps1
 python -X utf8 .\WSS\测试\test_monitor.py
+python -X utf8 .\WSS\测试\test_language.py
 ```
 
 脚本编译 `源码\*.cs`，生成根目录的 `CodexLinkWatch.exe` 和 `catalog\plugins\codex-link-watch\CodexLinkWatch.exe`。这一步不安装插件、重启客户端或下载 Rust。仅编译面板可以观察官方客户端日志。完整的专用引擎和安装功能还需要下面的构建结果。
+
+[界面测试](../WSS/测试/test_language.py)使用独立临时目录、合成流量和隐藏窗口。可加 `--screenshots D:\LinkWatchScreens` 将中英文界面样图写到一个尚不存在的新目录，目录应位于仓库之外。
 
 可选的插件注册测试会在临时目录调用已安装的官方 CLI，校验插件清单和添加、移除命令。测试先核对官方引擎哈希，要求本版匹配的商店安装。
 

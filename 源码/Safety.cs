@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Text;
 using System.Linq;
@@ -94,17 +94,18 @@ internal static class Sidecar {
      var o=ser.Deserialize<Dictionary<string,object>>(line);
      if(o==null||!o.TryGetValue("id",out id))continue;
      var name=Convert.ToString(o["method"]);object result=null;
+     if(name=="tools/list"||name=="tools/call")Ui.Refresh();
      if(name=="initialize"){
       if(Environment.GetEnvironmentVariable("LINKWATCH_TEST")!="1")Start();
       var p=(Dictionary<string,object>)o["params"];
       string ver=p.ContainsKey("protocolVersion")?Convert.ToString(p["protocolVersion"]):"2025-06-18";
       if(!new[]{"2025-06-18","2025-11-25","2025-03-26","2024-11-05"}.Contains(ver))ver="2025-06-18";
-      result=new{protocolVersion=ver,capabilities=new{tools=new{}},serverInfo=new{name="codex-link-watch",version="1.2.0"}};
+      result=new{protocolVersion=ver,capabilities=new{tools=new{}},serverInfo=new{name="codex-link-watch",version=Ui.Version}};
      }else if(name=="tools/list")
-      result=new{tools=new[]{new{name="linkwatch_status",description="读取本机最近一次 Codex Responses 传输方式、专用版 WSS 帧上传及下载、HTTPS 请求体统计和独立网卡计数。仅查询，不重开应用。",inputSchema=new{type="object",properties=new{},additionalProperties=false},annotations=new{readOnlyHint=true,destructiveHint=false,openWorldHint=false}}}};
+      result=new{tools=new[]{new{name="linkwatch_status",description=Ui.L("读取本机最近一次 Codex Responses 传输方式、专用版 WSS 帧上传及下载、HTTPS 请求体统计和独立网卡计数。仅查询，不重开应用。","Read the latest local Codex Responses transport, WSS frame totals, HTTPS request sizes and adapter counters. This read-only tool never restarts Codex."),inputSchema=new{type="object",properties=new{},additionalProperties=false},annotations=new{readOnlyHint=true,destructiveHint=false,openWorldHint=false}}}};
      else if(name=="tools/call"&&Convert.ToString(((Dictionary<string,object>)o["params"])["name"])=="linkwatch_status"){
       string f=Path.Combine(Home.Root,"current.json");var active=Exists();
-      string text=active&&File.Exists(f)?File.ReadAllText(f):"监测器不在运行或正在启动，不能判断当前模式。";
+      string text=active&&File.Exists(f)?File.ReadAllText(f):Ui.L("监测器不在运行或正在启动，不能判断当前模式。","The monitor is stopped or starting. Connection status is unavailable.");
       result=new{content=new[]{new{type="text",text=text}}};
      }else if(name=="ping")result=new{};
      else if(name=="resources/list")result=new{resources=new object[0]};

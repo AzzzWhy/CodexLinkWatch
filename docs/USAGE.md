@@ -1,5 +1,7 @@
 # 使用指南
 
+**简体中文** · [English](USAGE.en.md)
+
 [返回首页](../README.md) · [账号与隐私风险](RISKS.md) · [已验证的范围](TESTING.md)
 
 ## 第一次用
@@ -8,6 +10,12 @@
 2. 在面板中点「切换会话」，核对想看的短标识。多会话工作时，其他会话的连接成功不能证明你正在看的会话已经恢复。
 3. 看「现用」及上方状态。前者从后台进程路径判断实际引擎，后者反映所选会话的最近日志信号。没有新请求时，面板可能保持上一次状态。
 4. 做日常工作时等待日志刷新即可。面板约每 1.5 秒检查一次，原始日志可能延迟数秒甚至更久。卫士不会为了检测协议自动发送测试提问。
+
+## 界面语言
+
+在面板右上角点 **中 / EN** 或在托盘菜单选 **语言 / Language**。切换时图表、会话、重开目标和累计数值保留。正在核对重开流程时，等操作结束后再切换。系统对话框的按钮和第三方工具自己的输出使用各自的语言设置。
+
+`link-watch\language.txt` 保存所选偏好。`auto` 根据 Windows 显示语言选择简体中文或英文，`zh-CN` 固定简体中文，`en` 固定英文。配置缺失或无效时跟随系统。写入失败时，选择只在本次面板运行期间有效。插件的工具名仍为 `linkwatch_status`，宿主缓存的工具说明可能要在下次加载时才变化。
 
 ## 读懂状态
 
@@ -33,13 +41,17 @@
 - `websocketStatus` 为 `measured` 表示已有计量，`partial` 表示读数不完整，`unavailable` 表示暂无可用数据。`websocketRecent600sBytes` 是 WSS 近 600 秒收发合计。`recent600sBytes` 只表示 HTTPS 近 600 秒的压缩上传。
 - 如要了解代理消耗，比较代理面板在两个相同长度时段的总量差，并排除其他应用。卫士的 HTTPS 上传缺少下行，WSS 帧不含底层网络开销。两者直接相除不能得到节省比例。
 
+从 v1.3.0 开始，脚本应优先读取 `displayModeCode`（所选会话）、`modeCode`（最近会话）和 `perThread[].modeCode`（逐会话）。可能值为 `IDLE`、`VERIFYING`、`WSS`、`HTTPS`、`FAILED`、`UNKNOWN`。`uiLanguage` 表示实际显示语言。`mode`、`displayMode` 和原因描述会随界面语言变化。旧版记录没有新增字段，升级脚本时请保留兼容处理。
+
+例如手动选中 A 会话后，B 会话产生了新请求，`displayThread` 和 `displayModeCode` 仍显示 A，`latestThread` 和 `modeCode` 显示 B。自动选择时优先显示近期回退的会话。重开后核对连接期间，优先显示原会话。
+
 本机可用以下命令只查看摘要中的数值和状态。文件记录可能滞后或已过期，先看 `observed`。
 
 ```powershell
 $root = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' }
 Get-Content -LiteralPath (Join-Path $root 'link-watch\current.json') -Raw -Encoding UTF8 |
     ConvertFrom-Json |
-    Select-Object observed,engine,displayMode,readOk,websocketStatus,
+    Select-Object observed,engine,uiLanguage,displayModeCode,readOk,websocketStatus,
         websocketRxBytes,websocketTxBytes,websocketRecent600sBytes,recent600sBytes
 ```
 
@@ -65,6 +77,10 @@ Get-Content -LiteralPath (Join-Path $root 'link-watch\current.json') -Raw -Encod
 | WSS 报 426、TLS 中断或消息过大 | 服务或链路可能拒绝升级，或请求超过限制。确认网络支持，减小单次请求。需要可用性时切回官方版 |
 | 提示日志不可读或状态不完整 | 确认当前用户、`CODEX_HOME` 和版本匹配。该版读取根目录下的 `logs_*.sqlite` 和 `state_*.sqlite`，日志格式和路径变化可能导致失效 |
 | 源路径冲突或安装到一半中断 | 保留完整目录，先用原安装目录的卸载脚本取消旧注册。不要覆盖其他来源的插件、备份或手改配置 |
+
+## 升级已有插件
+
+从 v1.2.0 升级前，先按[首页](../README.md#切换语言和升级)核验新包、正常退出客户端、在旧目录解除注册。然后从新目录安装，启动后检查面板标题栏版本和「现用」引擎。单独运行面板只需从托盘退出旧卫士再打开新版。
 
 ## 恢复与清理
 

@@ -1,7 +1,7 @@
 {
   "name": "linkwatch-local",
   "interface": {
-    "displayName": "本地流量工具"
+    "displayName": "LinkWatch · 本地流量工具"
   },
   "plugins": [
     {

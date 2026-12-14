@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Threading;
 using System.Linq;
@@ -40,7 +40,7 @@ internal static class Program {
   string gate=Safety.Check(j.start);
   var snap=Path.Combine(scratch,"panel.png");
   using(var ev=new EventWaitHandle(false,EventResetMode.AutoReset))
-  using(var ui=new MeterForm(j,proc,ev,false)){
+  using(var ui=new MeterForm(j,proc,ev,false,true)){
    ui.Testing=true;ui.StartPosition=FormStartPosition.Manual;ui.Location=new Point(-12000,-12000);ui.ShowInTaskbar=false;ui.Opacity=0;ui.Show();ui.Launch();Application.DoEvents();ui.Refresh();
    using(var bmp=new Bitmap(ui.Width,ui.Height)){
     ui.DrawToBitmap(bmp,new Rectangle(0,0,bmp.Width,bmp.Height));bmp.Save(snap,System.Drawing.Imaging.ImageFormat.Png);
@@ -84,7 +84,7 @@ internal static class Program {
     using(var ev=new EventWaitHandle(false,EventResetMode.AutoReset,Sidecar.EventName)){
      if(owner==null&&tray)return 0;
      if(owner==null){
-      var result=MessageBox.Show("Codex 当前未运行。一起打开 Codex 和监测器？","Codex 流量卫士",MessageBoxButtons.YesNo,MessageBoxIcon.Question);
+      var result=MessageBox.Show(Ui.L("Codex 当前未运行。一起打开 Codex 和监测器？","Codex is closed. Open Codex and the monitor together?"),Ui.Name,MessageBoxButtons.YesNo,MessageBoxIcon.Question);
       if(result!=DialogResult.Yes)return 0;
       Edition.OpenPreferred();
       for(int i=0;i<80;i++){Thread.Sleep(250);owner=Home.Desktop();if(owner!=null&&owner.MainWindowHandle!=IntPtr.Zero)break;}
@@ -101,7 +101,7 @@ internal static class Program {
   }catch(Exception x){
    Home.Error("main",x);
    if(args.Length==2&&args[0]=="--test")Home.Atomic(args[1],Home.Json(new{err=x.GetType().Name,msg=x.Message,trace=x.StackTrace}));
-   if(args.Length==0)MessageBox.Show("启动失败。请检查本机 Codex 日志是否可用。","Codex 流量卫士");
+   if(args.Length==0)MessageBox.Show(Ui.L("启动失败。请检查本机 Codex 日志是否可用。","Startup failed. Check whether the local Codex logs are available."),Ui.Name);
    return 1;
   }
  }

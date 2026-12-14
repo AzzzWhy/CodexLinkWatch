@@ -58,7 +58,7 @@ def plugin(tmp, env):
                             env=env,capture_output=True,encoding='utf-8',timeout=20,check=True)
     responses = [json.loads(x) for x in result.stdout.splitlines() if x]
     check([r['id'] for r in responses]==[1,2,3,4,5], 'JSON-RPC reply IDs')
-    check(responses[0]['result']['serverInfo']['version']=='1.2.0', 'plugin version')
+    check(responses[0]['result']['serverInfo']['version']=='1.3.0', 'plugin version')
     tools = responses[1]['result']['tools']
     check(len(tools)==1 and tools[0]['name']=='linkwatch_status' and tools[0]['annotations']['readOnlyHint'], 'tools/list')
     check(responses[2]['result']=={} and responses[4]['error']['code']==-32601, 'ping and invalid method')

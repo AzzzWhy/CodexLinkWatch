@@ -1,5 +1,7 @@
 # Codex 流量卫士 · CodexLinkWatch
 
+**简体中文** · [English](README.en.md) · [Windows x64 ↓](https://github.com/AzzzWhy/CodexLinkWatch/releases/tag/v1.3.0)
+
 Windows x64 上的非官方 Codex 桌面工具。它能告诉你，选中的会话最近复用了 WSS 长连接，还是已经回退到 HTTPS 请求。需要统计 WSS 收发量时，可以使用随包提供的独立引擎。
 
 > [!WARNING]
@@ -9,7 +11,7 @@ Windows x64 上的非官方 Codex 桌面工具。它能告诉你，选中的会�
 >
 > 没有可靠依据估计使用本工具的封号概率。单次 WSS 失败、回退 HTTPS 或出现 426，都不能单独证明账号受罚。请先读[账号风险、隐私与故障说明](docs/RISKS.md)和 [OpenAI 账号处置说明](https://help.openai.com/en/articles/10562188-openai-account-warnings-safety-suspensions-and-closures)。如果无法接受不确定性，请继续使用官方客户端，跳过安装。
 
-**[下载 v1.2.0 完整包和校验文件](https://github.com/AzzzWhy/CodexLinkWatch/releases/tag/v1.2.0)**　·　[如何看面板和恢复原版](docs/USAGE.md)　·　[测试范围](docs/TESTING.md)　·　[源码构建](docs/BUILD.md)
+**[下载 v1.3.0 完整包和校验文件](https://github.com/AzzzWhy/CodexLinkWatch/releases/tag/v1.3.0)**　·　[如何看面板和恢复原版](docs/USAGE.md)　·　[测试范围](docs/TESTING.md)　·　[源码构建](docs/BUILD.md)
 
 ## 先选使用方式
 
@@ -26,9 +28,17 @@ Windows x64 上的非官方 Codex 桌面工具。它能告诉你，选中的会�
   <br><sub>面板显示的是合成测试数据。示例中的会话标识和流量均为虚构值。</sub>
 </p>
 
+## 切换语言和升级
+
+在面板右上角点 **中 / EN**，或右键托盘图标打开 **语言 / Language**。可选「跟随系统」「简体中文」或「English」。默认随 Windows 显示语言切换，中文系统显示简体中文，其他系统显示英文。选择后面板立即刷新，已选会话、图表和流量计数保留，无需重开 Codex。
+
+- **只用面板**　在托盘菜单点「退出本次监测」，再从新的解压目录启动 `CodexLinkWatch.exe`。
+- **装过旧版插件**　先核验新包，保存所有窗口的工作，待任务结束后正常退出 Codex。在旧解压目录运行旧版 `.\卸载.ps1` 解除注册，再从新目录按下文安装。卸载会保留记录和偏好。不要把新包直接覆盖到旧目录。
+- 英文文件名 `Verify.ps1`、`Install.ps1`、`Restore-Official.ps1`、`Uninstall.ps1` 分别调用预检、安装、下次使用官方原版、卸载脚本。脚本提示中英并列，两套入口任选一套。
+
 ## 下载、核验和运行
 
-运行包名称为 `CodexLinkWatch-v1.2.0-windows-x64.zip`。GitHub 自动生成的 `Source code` 仅供查看和编译。完整包包含卫士 EXE、插件、已编译的 WSS 计量引擎、脚本、源码、测试和许可文件。使用它仍需本机已安装匹配的官方 Codex 桌面端。
+运行包名称为 `CodexLinkWatch-v1.3.0-windows-x64.zip`。GitHub 自动生成的 `Source code` 仅供查看和编译。完整包包含卫士 EXE、插件、已编译的 WSS 计量引擎、脚本、源码、测试和许可文件。使用它仍需本机已安装匹配的官方 Codex 桌面端。
 
 1. 从上面的 Releases 页面下载 ZIP 与 `SHA256SUMS.txt`。核对发布者、发行说明中的 SHA-256 和本地计算结果。文件不符就停止。请勿关闭安全软件或跳过签名检查。
 2. 将压缩包完整解压到自己可写的固定目录。保留子目录和脚本。进入 **含有 `CodexLinkWatch.exe` 的目录**，在此处打开 64 位 PowerShell 7。
@@ -37,7 +47,7 @@ Windows x64 上的非官方 Codex 桌面工具。它能告诉你，选中的会�
 在下载目录可以这样核对 ZIP。
 
 ```powershell
-Get-FileHash -LiteralPath .\CodexLinkWatch-v1.2.0-windows-x64.zip -Algorithm SHA256
+Get-FileHash -LiteralPath .\CodexLinkWatch-v1.3.0-windows-x64.zip -Algorithm SHA256
 Get-Content -LiteralPath .\SHA256SUMS.txt
 ```
 

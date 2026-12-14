@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Text;
 using System.Drawing;
@@ -17,8 +17,8 @@ using System.Reflection;
 using System.Security.Principal;
 using System.Threading.Tasks;
 
-[assembly:AssemblyTitle("Codex 流量卫士")]
-[assembly:AssemblyVersion("1.2.0.0")]
+[assembly:AssemblyTitle("Codex LinkWatch · 流量卫士")]
+[assembly:AssemblyVersion("1.3.0.0")]
 [assembly:AssemblyProduct("Codex Link Watch")]
 
 namespace LinkWatch {
@@ -68,8 +68,8 @@ internal static class Home {
  }
  internal static string Exe {get{return Assembly.GetExecutingAssembly().Location;}}
  internal static long Now {get{return DateTimeOffset.UtcNow.ToUnixTimeSeconds();}}
- internal static string Local(long t){return t<=0?"—":DateTimeOffset.FromUnixTimeSeconds(t).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");}
- internal static string MB(long n){return n>=1000000000?(n/1e9).ToString("0.00")+" GB":(n/1e6).ToString("0.00")+" MB";}
+ internal static string Local(long t){return t<=0?"—":DateTimeOffset.FromUnixTimeSeconds(t).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss",CultureInfo.InvariantCulture);}
+ internal static string MB(long n){return n>=1000000000?(n/1e9).ToString("0.00",CultureInfo.InvariantCulture)+" GB":(n/1e6).ToString("0.00",CultureInfo.InvariantCulture)+" MB";}
  internal static void Atomic(string dest,string s){
   Directory.CreateDirectory(Path.GetDirectoryName(dest));
   string f=dest+"."+Guid.NewGuid().ToString("N")+".tmp";
@@ -212,11 +212,19 @@ internal class Journal {
  internal static string Short(string key){return key.Length<12?key:key.Substring(0,8)+"·"+key.Substring(key.Length-6);}
  internal string Awaiting="",Verified="",Engine="unknown";
  internal long afterRestart=0;
+ // Keep the selected thread distinct from the last thread that produced an event.
+ // The panel and both JSON snapshots use this one selection rule.
+ string selected="";
+ internal string Selected {
+  get{return selected;}
+  set{if(selected!=value){selected=value;lastStatus=-1;}}
+ }
  internal Protocol Display {
   get{
+   string tag=Awaiting!=""?Awaiting:Selected!=""?Selected:ToRecover();
+   if(tag=="")return Current;
    Protocol entry;
-   if(Awaiting!="") return sessions.TryGetValue(Awaiting,out entry)?entry:new Protocol{thread=Awaiting};
-   return Current;
+   return sessions.TryGetValue(tag,out entry)?entry:new Protocol{thread=tag};
   }
  }
  internal string ToRecover(){
@@ -241,7 +249,7 @@ internal class Journal {
     if(afterRestart>0&&start>=afterRestart-2)Awaiting=fields[0];
    }
   }
-  folder=Path.Combine(root,began.ToString("yyyy-MM-dd_HHmmss"));
+  folder=Path.Combine(root,began.ToString("yyyy-MM-dd_HHmmss",CultureInfo.InvariantCulture));
   Directory.CreateDirectory(folder);
   var file=Path.Combine(folder,"requests.csv");
   if(File.Exists(file)){
@@ -312,15 +320,20 @@ internal class Journal {
   }
   bool changed=wire.Scan(Home.Now);
   if(changed||timed||!File.Exists(Path.Combine(folder,"summary.json"))||lastStatus!=all.Count){
-   Home.Atomic(Path.Combine(folder,"summary.json"),Summary());
-   Home.Atomic(Path.Combine(Path.GetDirectoryName(folder),"current.json"),Summary());
+   SaveSummary();
    lastStatus=all.Count;
   }
+ }
+ internal void SaveSummary(){
+  var json=Summary();
+  Home.Atomic(Path.Combine(folder,"summary.json"),json);
+  Home.Atomic(Path.Combine(Path.GetDirectoryName(folder),"current.json"),json);
  }
  int lastStatus=-1;
  public long Recent(){long limit=Home.Now-600;return all.Where(x=>x.kind=="HTTP_BODY"&&x.stamp>=limit).Sum(x=>x.bytes);}
  internal string Summary(){
-  return Home.Json(new{started=Home.Local(start),engine=Engine,otherDesktop=OtherDesktop,observed=Home.Local(Home.Now),awaitingWS=Awaiting,confirmedThread=Verified,displayMode=error==""?Display.mode:"UNKNOWN",displayThread=Display.thread,readOk=error=="",mode=error==""?Current.mode:"UNKNOWN",latestThread=Current.thread,latestAt=Home.Local(Current.seen),httpRequests=posts,httpBodyBytes=total,httpUncompressed=raw,lastHTTPBody=last,lastHTTPTime=Home.Local(stamp),recent600sBytes=Recent(),physicalRx=net[0],physicalTx=net[1],vpnRx=net[2],vpnTx=net[3],adaptersFrom="监测开启时",websocketStatus=wire.State,websocketBytes=wire.Measured(wire.Total),websocketRxBytes=wire.Measured(wire.rx),websocketTxBytes=wire.Measured(wire.tx),websocketRecent600sBytes=wire.Measured(wire.Recent),websocketRecent600sRxBytes=wire.Measured(wire.rx600),websocketRecent600sTxBytes=wire.Measured(wire.tx600),websocketFirstSample=Home.Local(wire.firstMs/1000),websocketLastSample=Home.Local(wire.lastMs/1000),websocketScope="local metered Responses WSS frames across sessions since desktop start; excludes upgrade, TLS, TCP and proxy overhead",perThread=sessions.Values.OrderByDescending(x=>x.seen).Take(50).Select(x=>new{tag=x.thread,mode=x.mode,reason=x.reason,failedBecause=x.failure,httpCount=x.posts,compressedBytes=x.charged,seen=Home.Local(x.seen),pending=x.warning}).ToArray()});
+  var display=Display;
+  return Home.Json(new{started=Home.Local(start),engine=Engine,otherDesktop=OtherDesktop,observed=Home.Local(Home.Now),awaitingWS=Awaiting,confirmedThread=Verified,uiLanguage=Ui.Code,displayModeCode=error==""?Ui.ModeCode(display.mode):"UNKNOWN",displayMode=error==""?Ui.Mode(display.mode):"UNKNOWN",displayThread=display.thread,readOk=error=="",modeCode=error==""?Ui.ModeCode(Current.mode):"UNKNOWN",mode=error==""?Ui.Mode(Current.mode):"UNKNOWN",latestThread=Current.thread,latestAt=Home.Local(Current.seen),httpRequests=posts,httpBodyBytes=total,httpUncompressed=raw,lastHTTPBody=last,lastHTTPTime=Home.Local(stamp),recent600sBytes=Recent(),physicalRx=net[0],physicalTx=net[1],vpnRx=net[2],vpnTx=net[3],adaptersFrom=Ui.L("监测开启时","Monitor start"),websocketStatus=wire.State,websocketBytes=wire.Measured(wire.Total),websocketRxBytes=wire.Measured(wire.rx),websocketTxBytes=wire.Measured(wire.tx),websocketRecent600sBytes=wire.Measured(wire.Recent),websocketRecent600sRxBytes=wire.Measured(wire.rx600),websocketRecent600sTxBytes=wire.Measured(wire.tx600),websocketFirstSample=Home.Local(wire.firstMs/1000),websocketLastSample=Home.Local(wire.lastMs/1000),websocketScope="local metered Responses WSS frames across sessions since desktop start; excludes upgrade, TLS, TCP and proxy overhead",perThread=sessions.Values.OrderByDescending(x=>x.seen).Take(50).Select(x=>new{tag=x.thread,modeCode=Ui.ModeCode(x.mode),mode=Ui.Mode(x.mode),reason=Ui.Message(x.reason),failedBecause=Ui.Message(x.failure),httpCount=x.posts,compressedBytes=x.charged,seen=Home.Local(x.seen),pending=x.warning}).ToArray()});
  }
 }
 

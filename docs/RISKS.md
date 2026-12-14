@@ -1,5 +1,7 @@
 # 使用前请先了解的风险
 
+**简体中文** · [English](RISKS.en.md)
+
 [返回首页](../README.md) · [切回官方版](USAGE.md#恢复与清理)
 
 **本工具由 AI 制作。** AzzzWhy 提出需求并决定发布范围。OpenAI Codex（AI）生成和整理了本项目新增代码、修改补丁、测试与文档。OpenAI 提供的上游开源代码另有作者和许可。这份修改版由社区独立发布，未经 OpenAI 审核背书，未经过独立安全审计。AI 可能误读日志、漏掉异常情况或写出有缺陷的处理逻辑。
@@ -39,6 +41,7 @@
 | `link-watch\current.json` 和时间目录内的 `summary.json` | 最近摘要，包括时间、引擎、模式、错误分类、短会话标识、近 600 秒和累计用量。每次摘要最多列出最近 50 个会话 |
 | `requests.csv`、`adapters.csv`、`actions.csv` | 时间目录内的请求信号、网卡变化和用户发起重开的步骤。操作记录按需产生 |
 | `link-watch\wire\*.csv` | 专用引擎按后台进程写入帧收发累计值，文件名含毫秒时间戳和进程号。即使只关掉卫士面板，已启动的计量引擎仍可能写入 |
+| `link-watch\language.txt` | 中文、英文或跟随系统的选择。摘要包含当前显示语言和独立的连接状态码 |
 | `link-watch\diagnostics.log`、`reconnect.txt`、`preferred-engine.txt` | 异常分类与错误码、待核验的短会话标识和时间、后续启动偏好 |
 | `link-watch\bin`、`engines`、`startup` 和 `config.toml` | 安装后的程序副本、配套组件、快捷方式备份。注册插件时官方 CLI 会维护本地插件源及配置 |
 

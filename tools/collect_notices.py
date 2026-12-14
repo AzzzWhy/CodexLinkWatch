@@ -154,14 +154,19 @@ body += '\n\n'.join(f'================ {k} ================\n{v}' for k,v in sor
 if str(stage).casefold() in body.casefold():
     raise ValueError('Local path in notice file')
 (target / 'NOTICES.txt').write_text(body+'\n', encoding='utf-8', newline='\n')
-head = """# MPL 2.0 组件源码
+head = """# MPL 2.0 组件源码 · MPL 2.0 component sources
 
 下表链接到构建时使用的组件源码。完整 Windows 发行包还在同目录的 `MPL-sources/` 附带原始源码归档。
 `.crate` 和 `.tar.gz` 均可用支持 gzip 和 tar 的工具解开。两个 nucleo 组件共用一份源码。
 这些组件的源码按 [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/) 提供，未改动其实现。
 SHA-256 校验的是原始归档文件。出处和许可文本见 [NOTICES.txt](NOTICES.txt)。
 
-| 组件及源码 | 附带文件 | SHA-256 |
+The links below point to the source used for this build. The Windows ZIP also includes the original archives in `MPL-sources/` next to this file.
+Extract `.crate` and `.tar.gz` with a gzip and tar reader. Both nucleo packages share one archive.
+The components are provided unchanged under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/).
+Each SHA-256 covers the original archive. See [NOTICES.txt](NOTICES.txt) for attribution and licenses.
+
+| 组件及源码 / Component and source | 附带文件 / Archive | SHA-256 |
 | --- | --- | --- |
 """
 rows = [f'| [{i}]({u}) | `{n}` | `{h}` |' for i,u,n,h in mpl]
