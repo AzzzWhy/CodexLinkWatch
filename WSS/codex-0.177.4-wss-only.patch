@@ -1,0 +1,190 @@
+--- a/codex-rs/core/src/client.rs
++++ b/codex-rs/core/src/client.rs
+@@ -1,3 +1,4 @@
++// Modified for CodexLinkWatch: WSS-only Responses transport. See WSS/NOTICE.
+ //! Session- and turn-scoped helpers for talking to model provider APIs.
+ //!
+ //! `ModelClient` is intended to live for the lifetime of a Codex session and holds the stable
+@@ -624,6 +625,10 @@
+     pub(crate) reasoning_summary: ReasoningSummaryConfig,
+     pub(crate) service_tier: Option<String>,
+ }
++
++/// Local transport policy for the dedicated LinkWatch executable only.
++/// The official binary is left untouched. Auth, tools and other APIs keep their own transports.
++pub(crate) const LINKWATCH_WSS_ONLY: bool = true;
+ 
+ enum WebsocketStreamOutcome {
+     Stream(Box<OpenedModelResponse>),
+@@ -877,6 +882,13 @@
+     }
+ 
+     fn force_http_fallback(&self, session_telemetry: &SessionTelemetry, err: &CodexErr) -> bool {
++        if LINKWATCH_WSS_ONLY {
++            let reason: &'static str = CodexErrKind::from(err).into();
++            let http_status_code = err.http_status_code_value();
++            warn!(reason, http_status_code, "WSS-only: HTTP fallback blocked");
++            self.store_cached_websocket_session(WebsocketSession::default());
++            return false;
++        }
+         let websocket_enabled = self.responses_websocket_enabled();
+         let activated =
+             websocket_enabled && !self.state.disable_websockets.swap(true, Ordering::Relaxed);
+@@ -1990,10 +2002,13 @@
+                 Err(err @ ApiError::Transport(TransportError::Http { status, .. }))
+                     if status == StatusCode::UPGRADE_REQUIRED =>
+                 {
+-                    self.try_switch_fallback_transport(
+-                        session_telemetry,
+-                        &provider.map_api_error(err),
+-                    );
++                    let err = provider.map_api_error(err);
++                    self.try_switch_fallback_transport(session_telemetry, &err);
++                    if LINKWATCH_WSS_ONLY {
++                        return Err(CodexErr::Fatal(format!(
++                            "WSS-only: the server refused the WebSocket upgrade (426). No HTTP POST was sent. {err}"
++                        )));
++                    }
+                     return Ok(());
+                 }
+                 Err(ApiError::Transport(unauthorized_transport))
+@@ -2163,6 +2178,11 @@
+         responses_metadata: &CodexResponsesMetadata,
+         inference_trace: &InferenceTraceContext,
+     ) -> Result<OpenedModelResponse> {
++        // Shared final guard for every core Responses HTTP call, including background compaction.
++        if LINKWATCH_WSS_ONLY {
++            warn!("WSS-only: Responses HTTP executor blocked");
++            return Err(CodexErr::Fatal("WSS-only: Responses HTTP executor disabled.".into()));
++        }
+         let auth_manager = self.client.state.provider.auth_manager();
+         let mut auth_recovery = auth_manager
+             .as_ref()
+@@ -2506,10 +2526,13 @@
+                 Err(err @ ApiError::Transport(TransportError::Http { status, .. }))
+                     if status == StatusCode::UPGRADE_REQUIRED =>
+                 {
+-                    self.try_switch_fallback_transport(
+-                        session_telemetry,
+-                        &provider.map_api_error(err),
+-                    );
++                    let err = provider.map_api_error(err);
++                    self.try_switch_fallback_transport(session_telemetry, &err);
++                    if LINKWATCH_WSS_ONLY {
++                        return Err(CodexErr::Fatal(format!(
++                            "WSS-only: the server refused the WebSocket upgrade (426). No HTTP POST was sent. {err}"
++                        )));
++                    }
+                     return Ok(WebsocketStreamOutcome::FallbackToHttp);
+                 }
+                 Err(ApiError::Transport(unauthorized_transport))
+@@ -2881,6 +2904,9 @@
+                         Ok(ResponseEvent::Completed { .. }) => break,
+                         Err(err) if err.requires_http_fallback() => {
+                             self.try_switch_fallback_transport(session_telemetry, &err);
++                            if LINKWATCH_WSS_ONLY {
++                                return Err(err);
++                            }
+                             break;
+                         }
+                         Err(err) => return Err(err),
+@@ -2962,6 +2988,12 @@
+                     }
+                 }
+ 
++                if LINKWATCH_WSS_ONLY {
++                    warn!("WSS-only: Responses HTTP POST blocked before serialization");
++                    return Err(CodexErr::Fatal(
++                        "WSS-only: this model provider did not open a WebSocket. HTTP POST is disabled.".to_owned(),
++                    ));
++                }
+                 ResponsesHttpExecutor::new(&self.client)
+                     .stream_responses_http(
+                         &self.turn_state,
+@@ -2979,7 +3011,7 @@
+         }
+     }
+ 
+-    /// Permanently disables WebSockets for this Codex session and resets WebSocket state.
++    /// In the dedicated build only the failed WebSocket state is reset. No switch is allowed.
+     ///
+     /// Returns `true` if this call activated fallback, or `false` if fallback was already active.
+     pub(crate) fn try_switch_fallback_transport(
+--- a/codex-rs/core/src/responses_retry.rs
++++ b/codex-rs/core/src/responses_retry.rs
+@@ -1,3 +1,4 @@
++// Modified for CodexLinkWatch: WSS-only Responses transport. See WSS/NOTICE.
+ //! Shared retry and transport fallback decisions for Responses requests.
+ //! Required compaction shares sampling's retry policy. Optional post-turn work stays bounded.
+ //! Content-filter guidance is recorded for sampling requests before retry decisions.
+@@ -118,10 +119,11 @@
+     let retry_after = err.retry_after();
+ 
+     let post_turn = matches!(phase, Some(CompactionPhase::PostTurn));
+-    if turn_context
+-        .config
+-        .features
+-        .enabled(Feature::UnboundedConnectionRetries)
++    if !crate::client::LINKWATCH_WSS_ONLY
++        && turn_context
++            .config
++            .features
++            .enabled(Feature::UnboundedConnectionRetries)
+         && !post_turn
+         && matches!(err.details(), CodexErrorDetails::ConnectionFailed(_))
+         && !turn_context.session_source.is_internal()
+@@ -150,6 +152,16 @@
+         max_retries = max_retries.min(MAX_POST_TURN_REMOTE_COMPACTION_RETRIES);
+     }
+     let requires_http_fallback = err.requires_http_fallback();
++    // The normal loop resets the retry budget when a server requests HTTP.
++    // Surface the error instead. A future user request can open a fresh WSS connection.
++    if crate::client::LINKWATCH_WSS_ONLY
++        && (requires_http_fallback || retry_state.retries >= max_retries)
++    {
++        client_session.try_switch_fallback_transport(&turn_context.session_telemetry, &err);
++        return Err(CodexErr::Fatal(format!(
++            "WSS-only: WebSocket request failed. No HTTP fallback. Retry after connectivity returns. {err}"
++        )));
++    }
+     let switched = (requires_http_fallback || retry_state.retries >= max_retries)
+         && client_session.try_switch_fallback_transport(&turn_context.session_telemetry, &err);
+     if switched {
+--- a/codex-rs/core/src/session/async_compaction.rs
++++ b/codex-rs/core/src/session/async_compaction.rs
+@@ -1,3 +1,4 @@
++// Modified for CodexLinkWatch: WSS-only Responses transport. See WSS/NOTICE.
+ //! Holds the current speculative request, polled at checkpoints or awaited when compaction is due.
+ //! Discarded requests still charge completed usage; session shutdown cancels remaining network work.
+ //! Snapshot capture and launch registration hold session state; prompt preparation does not.
+@@ -41,7 +42,10 @@
+ 
+ pub(super) fn enabled(sess: &Session, turn_context: &TurnContext) -> bool {
+     let features = &turn_context.config.features;
+-    features.enabled(Feature::AsyncCompaction)
++    // The background implementation is HTTP-only. Foreground compaction uses
++    // ModelClientSession::open_model_response and shares the WSS-only policy.
++    !crate::client::LINKWATCH_WSS_ONLY
++        && features.enabled(Feature::AsyncCompaction)
+         && sess.allows_auto_compaction()
+         && !(features.enabled(Feature::AsyncCompactionRootOnly)
+             && turn_context.session_source.is_non_root_agent())
+--- a/codex-rs/codex-api/src/endpoint/responses_websocket/connector.rs
++++ b/codex-rs/codex-api/src/endpoint/responses_websocket/connector.rs
+@@ -1,3 +1,4 @@
++// Modified for CodexLinkWatch: WSS-only Responses transport. See WSS/NOTICE.
+ //! Establishes Responses sockets with caller-owned TLS and proxy configuration.
+ //! Connector reuse never caches authentication or bypasses per-connection destination policy.
+ 
+@@ -34,6 +35,11 @@
+             .provider
+             .websocket_url_for_path(RESPONSES_PATH)
+             .map_err(|err| ApiError::Stream(format!("failed to build websocket URL: {err}")))?;
++        if ws_url.scheme() != "wss" {
++            return Err(ApiError::Stream(
++                "WSS-only: insecure model WebSocket URL rejected before connecting".into(),
++            ));
++        }
+         let headers = merge_request_headers(&self.provider.headers, extra_headers, default_headers);
+         let headers = self.auth.apply_auth_headers(headers).await?;
+         let (stream, _response, server_reasoning_included, server_model) =

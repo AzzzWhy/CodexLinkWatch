@@ -1,0 +1,52 @@
+[
+  {
+    "origin": "openai-oss-forks/crossterm",
+    "commit": "dba8a0c326f197ff20ad2653cbecd736eb8374d0",
+    "sha256": "665834c7314a3bb3034b56c9b65deb33e930e37131683180c0177798e60c11cc"
+  },
+  {
+    "origin": "hyperium/h3",
+    "commit": "e07e69412876f7e26f026bd75a48b2704d8c8283",
+    "sha256": "3b9d8a9d10841fe27fb86c97a06bece1411fcb0acfadc0ca857b6365d4e5d29a"
+  },
+  {
+    "origin": "microsoft/mxc",
+    "commit": "c66201839d63cae2239db5e92f1f1d6076cf5181",
+    "sha256": "b5a155db715788777a117e6cd663e1a7c1d8dbb5115e48a6ba7cad298a9a8aab"
+  },
+  {
+    "origin": "helix-editor/nucleo",
+    "commit": "4253de9faabb4e5c6d81d946a5e35a90f87347ee",
+    "sha256": "d1676ac33a82c5903ffede68ce73c9d924666aa8a102bb649a8fb926a7a61ce1"
+  },
+  {
+    "origin": "dzbarsky/rules_rust",
+    "commit": "b56cbaa8465e74127f1ea216f813cd377295ad81",
+    "sha256": "ddbdf40db8df685df67c3260dfe59cf7ffa4b193a9324e10b359bbe8981db9e0"
+  },
+  {
+    "origin": "modelcontextprotocol/rust-sdk",
+    "commit": "b11a40d889e022087d7f2b8cd23aa28e19ceaf5b",
+    "sha256": "5e7c70ad1a26d575c39ea53d9dcb34be5e850068ee8193aaa8d4cc7232218c5e"
+  },
+  {
+    "origin": "openai-oss-forks/rusty_v8",
+    "commit": "90a65f887a0c0f048f3784afbcb320b373c8a2e0",
+    "sha256": "b0b188d1f1d851abd78337818a28a15e84f143b082ce966976e9206617684373"
+  },
+  {
+    "origin": "transact-rs/sqlx",
+    "commit": "10462fa4414c6c7f1ed1d39bb31678e3b726878c",
+    "sha256": "8c57bdefa13eceda5fbded2b55aac0c91e7d608956b820f81d2ec6b2da6014de"
+  },
+  {
+    "origin": "openai-oss-forks/tokio-tungstenite",
+    "commit": "7a920470d62138955446b64220c7609e46ad770e",
+    "sha256": "ea6410ef7cba8901fc7c42f07b6dd7cc093e6ca7a361837b7c4da6151db26486"
+  },
+  {
+    "origin": "openai-oss-forks/tungstenite-rs",
+    "commit": "e19950ef7828cb311e6d51a6bedcebf0192e055c",
+    "sha256": "25029c40f0cbbf0b1cc152aca78fe01312c2415b7c90c8d68b3d79b7b2b962c1"
+  }
+]

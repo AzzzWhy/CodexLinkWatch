@@ -1,0 +1,13 @@
+OpenAI Codex
+Copyright 2025 OpenAI
+
+This project includes code derived from [Ratatui](https://github.com/ratatui/ratatui), licensed under the MIT license.
+Copyright (c) 2016-2022 Florian Dehau
+Copyright (c) 2023-2025 The Ratatui Developers
+
+CodexLinkWatch distribution · 2026 · AzzzWhy
+This independent build changes Responses transport selection, retry handling,
+background compaction, and WebSocket accounting in Codex and its WebSocket
+dependencies. Manifests and the lock file are adjusted for an offline build.
+The patches, build scripts and inventory accompany this distribution.
+No affiliation with or endorsement by OpenAI is implied.

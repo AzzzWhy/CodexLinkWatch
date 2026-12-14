@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "codex-link-watch",
+  "version": "1.2.0",
+  "description": "跟踪 Codex 的 Responses 连接、WSS 帧收发量和 HTTPS 压缩上传量。显示实际连接和流量，可在任务结束后由用户选择 WSS 专用版或官方原版。",
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "Codex 流量卫士",
+        "shortDescription": "实时跟踪 WSS 与 HTTPS，记录专用版 WSS 收发与 HTTPS 上传量",
+        "longDescription": "为每次桌面端启动保存 WSS 帧收发字节、HTTPS 请求体长度和独立的网卡计数。核实后台进程，验证同一条会话是否复用 WSS。不会自动发送测试对话。",
+        "developerName": "AzzzWhy · AI 制作 · 非官方",
+        "category": "Productivity",
+        "capabilities": [
+          "Read"
+        ],
+        "defaultPrompt": [
+          "查看 Codex 当前传输方式和近十分钟用量。"
+        ]
+      }
+    }
+  }
+}

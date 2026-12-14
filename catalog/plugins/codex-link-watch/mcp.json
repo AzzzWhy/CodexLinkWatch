@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "linkwatch": {
+      "type": "stdio",
+      "command": "${PLUGIN_ROOT}/CodexLinkWatch.exe",
+      "args": [
+        "--mcp"
+      ]
+    }
+  }
+}

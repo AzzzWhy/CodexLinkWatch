@@ -1,0 +1,82 @@
+{
+  "Inflector-0.11.4": {
+    "file": "whatisinternet-inflector.txt",
+    "spdx": "BSD-2-Clause",
+    "url": "https://github.com/whatisinternet/Inflector/blob/a4a95eac75043f4bffb127c7c8ec886b5b106053/LICENSE.md"
+  },
+  "base64-simd-0.8.0": {
+    "file": "Nugine-simd.txt",
+    "spdx": "MIT",
+    "url": "https://github.com/Nugine/simd/blob/d74c030d9dc4f3cae02146d1f497ff62726ef09a/LICENSE"
+  },
+  "clipboard-win-5.4.3": {
+    "file": "DoumanAsh-clipboard-win.txt",
+    "spdx": "BSL-1.0",
+    "url": "https://github.com/DoumanAsh/clipboard-win/blob/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/LICENSE"
+  },
+  "difflib-0.4.0": {
+    "file": "DimaKudosh-difflib.txt",
+    "spdx": "MIT",
+    "url": "https://github.com/DimaKudosh/difflib/blob/master/LICENSE"
+  },
+  "include_dir-0.7.4": {
+    "file": "Michael-F-Bryan-include_dir.txt",
+    "spdx": "MIT",
+    "url": "https://github.com/Michael-F-Bryan/include_dir/blob/d742c6fffce99ee89da91b934e7ce6fb2a82680c/LICENSE"
+  },
+  "include_dir_macros-0.7.4": {
+    "file": "Michael-F-Bryan-include_dir.txt",
+    "spdx": "MIT",
+    "url": "https://github.com/Michael-F-Bryan/include_dir/blob/d742c6fffce99ee89da91b934e7ce6fb2a82680c/LICENSE"
+  },
+  "plist-1.10.0": {
+    "file": "ebarnard-rust-plist.txt",
+    "spdx": "MIT",
+    "url": "https://github.com/ebarnard/rust-plist/blob/2881e175b61f159a8a958765168733c0d5abe641/LICENCE"
+  },
+  "schemafy_core-0.5.2": {
+    "file": "Marwes-schemafy.txt",
+    "spdx": "MIT",
+    "url": "https://github.com/Marwes/schemafy/blob/5f835025d16d691f168315dda93efc52ae1e4e5e/LICENSE"
+  },
+  "schemafy_lib-0.5.2": {
+    "file": "Marwes-schemafy.txt",
+    "spdx": "MIT",
+    "url": "https://github.com/Marwes/schemafy/blob/5f835025d16d691f168315dda93efc52ae1e4e5e/LICENSE"
+  },
+  "tonic-prost-0.14.3": {
+    "file": "hyperium-tonic.txt",
+    "spdx": "MIT",
+    "url": "https://github.com/hyperium/tonic/blob/ed4bafc35af7a284357cf4e77e26b9c3eb0266ca/LICENSE"
+  },
+  "tracelogging-1.2.3": {
+    "file": "microsoft-tracelogging.txt",
+    "spdx": "NOASSERTION",
+    "url": "https://github.com/microsoft/tracelogging/blob/4d3c8b02da568d34daf977db7052a819ab4b18ec/LICENSE"
+  },
+  "tracelogging_macros-1.2.3": {
+    "file": "microsoft-tracelogging.txt",
+    "spdx": "NOASSERTION",
+    "url": "https://github.com/microsoft/tracelogging/blob/4d3c8b02da568d34daf977db7052a819ab4b18ec/LICENSE"
+  },
+  "ts-rs-11.1.0": {
+    "file": "Aleph-Alpha-ts-rs.txt",
+    "spdx": "MIT",
+    "url": "https://github.com/Aleph-Alpha/ts-rs/blob/1dce5297090804082e9639d2b7d851ba815aa359/LICENSE"
+  },
+  "ts-rs-macros-11.1.0": {
+    "file": "Aleph-Alpha-ts-rs.txt",
+    "spdx": "MIT",
+    "url": "https://github.com/Aleph-Alpha/ts-rs/blob/1dce5297090804082e9639d2b7d851ba815aa359/LICENSE"
+  },
+  "vsimd-0.8.0": {
+    "file": "Nugine-simd.txt",
+    "spdx": "MIT",
+    "url": "https://github.com/Nugine/simd/blob/d74c030d9dc4f3cae02146d1f497ff62726ef09a/LICENSE"
+  },
+  "vtparse-0.6.2": {
+    "file": "wez-wezterm.txt",
+    "spdx": "MIT",
+    "url": "https://github.com/wez/wezterm/blob/edeae72b5fc55c7fa4aa1d08bbefd08c5493f757/LICENSE.md"
+  }
+}

@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.patch -text whitespace=-blank-at-eol,-blank-at-eof
+WSS/**/Cargo.lock -text
+WSS/**/*.toml -text
+WSS/**/*.rs -text
+WSS/LICENSE -text
+WSS/*-LICENSE.txt -text
+third-party/NOTICES.txt text eol=lf -diff
+third-party/licenses/*.txt -text whitespace=-blank-at-eof
+*.png binary

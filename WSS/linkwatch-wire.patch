@@ -1,0 +1,203 @@
+--- a/vendor/tungstenite-rs/src/protocol/frame/mod.rs
++++ b/vendor/tungstenite-rs/src/protocol/frame/mod.rs
+@@ -1,3 +1,4 @@
++// Modified for CodexLinkWatch: optional WebSocket frame accounting. See WSS/NOTICE.
+ //! Utilities to work with raw WebSocket frames.
+ 
+ pub mod coding;
+@@ -102,6 +103,8 @@
+ /// A codec for WebSocket frames.
+ #[derive(Debug)]
+ pub(super) struct FrameCodec {
++    // LinkWatch: opt-in post-upgrade frame lengths only, no content.
++    meter: Option<fn(usize, usize)>,
+     /// Buffer to read data from the stream.
+     in_buffer: BytesMut,
+     in_buf_max_read: usize,
+@@ -120,11 +123,18 @@
+ }
+ 
+ impl FrameCodec {
++    pub(super) fn set_frame_meter(&mut self, meter: fn(usize, usize)) {
++        // A first inbound frame can share the HTTP 101 read.
++        if self.meter.is_none() { meter(self.in_buffer.len(), 0); }
++        self.meter = Some(meter);
++    }
++
+     /// Create a new frame codec.
+     pub(super) fn new(in_buf_len: usize) -> Self {
+         Self {
+             in_buffer: BytesMut::with_capacity(in_buf_len),
+             in_buf_max_read: in_buf_len.max(FrameHeader::MAX_SIZE),
++            meter: None,
+             out_buffer: <_>::default(),
+             max_out_buffer_len: usize::MAX,
+             out_buffer_write_len: 0,
+@@ -139,6 +149,7 @@
+         Self {
+             in_buffer,
+             in_buf_max_read: min_in_buf_len.max(FrameHeader::MAX_SIZE),
++            meter: None,
+             out_buffer: <_>::default(),
+             max_out_buffer_len: usize::MAX,
+             out_buffer_write_len: 0,
+@@ -235,7 +246,9 @@
+         debug_assert!(self.in_buffer.capacity() > len);
+         self.in_buffer.resize(self.in_buffer.capacity().min(len + self.in_buf_max_read), 0);
+         let size = stream.read(&mut self.in_buffer[len..]);
+-        self.in_buffer.truncate(len + size.as_ref().copied().unwrap_or(0));
++        let received = size.as_ref().copied().unwrap_or(0);
++        self.in_buffer.truncate(len + received);
++        if let Some(meter) = self.meter { meter(received, 0); }
+         size
+     }
+ 
+@@ -280,6 +293,7 @@
+     {
+         while !self.out_buffer.is_empty() {
+             let len = stream.write(&self.out_buffer)?;
++            if let Some(meter) = self.meter { meter(0, len); }
+             if len == 0 {
+                 // This is the same as "Connection reset by peer"
+                 return Err(IoError::new(
+--- a/vendor/tungstenite-rs/src/protocol/mod.rs
++++ b/vendor/tungstenite-rs/src/protocol/mod.rs
+@@ -1,3 +1,4 @@
++// Modified for CodexLinkWatch: optional WebSocket frame accounting. See WSS/NOTICE.
+ //! Generic WebSocket message stream.
+ 
+ pub mod frame;
+@@ -174,6 +175,11 @@
+ }
+ 
+ impl<Stream> WebSocket<Stream> {
++    /// LinkWatch: count successful frame reads and writes before TLS.
++    pub fn set_frame_meter(&mut self, meter: fn(usize, usize)) {
++        self.context.frame.set_frame_meter(meter);
++    }
++
+     /// Convert a raw socket into a WebSocket without performing a handshake.
+     ///
+     /// Call this function if you're using Tungstenite as a part of a web framework
+--- a/vendor/tokio-tungstenite/src/lib.rs
++++ b/vendor/tokio-tungstenite/src/lib.rs
+@@ -1,3 +1,4 @@
++// Modified for CodexLinkWatch: optional WebSocket frame accounting. See WSS/NOTICE.
+ //! Async WebSocket usage.
+ //!
+ //! This library is an implementation of WebSocket handshakes and streams. It
+@@ -204,6 +205,11 @@
+ }
+ 
+ impl<S> WebSocketStream<S> {
++    /// LinkWatch: count successful frame reads and writes before TLS.
++    pub fn set_frame_meter(&mut self, meter: fn(usize, usize)) {
++        self.inner.set_frame_meter(meter);
++    }
++
+     /// Convert a raw socket into a WebSocketStream without performing a
+     /// handshake.
+     pub async fn from_raw_socket(stream: S, role: Role, config: Option<WebSocketConfig>) -> Self
+--- a/source/codex-rs/websocket-client/src/lib.rs
++++ b/source/codex-rs/websocket-client/src/lib.rs
+@@ -1,3 +1,4 @@
++// Modified for CodexLinkWatch: optional WebSocket frame accounting. See WSS/NOTICE.
+ //! Proxy-aware WebSocket connection setup shared by Codex API clients, reusing the HTTP factory's
+ //! ChatGPT cookie store for secure handshakes.
+ 
+@@ -280,6 +281,15 @@
+ }
+ 
+ impl WebSocketConnection {
++    /// LinkWatch: count successful frame reads and writes before TLS.
++    pub fn set_frame_meter(&mut self, meter: fn(usize, usize)) {
++        match &mut self.inner {
++            Some(Either::Left(s)) => s.set_frame_meter(meter),
++            Some(Either::Right(s)) => s.set_frame_meter(meter),
++            None => {}
++        }
++    }
++
+     fn new(inner: ConnectionInner, permit: NetworkPermit) -> Self {
+         let read_permit = permit.clone();
+         let write_permit = permit.clone();
+--- a/source/codex-rs/codex-api/src/endpoint/responses_websocket.rs
++++ b/source/codex-rs/codex-api/src/endpoint/responses_websocket.rs
+@@ -1,3 +1,5 @@
++// Modified for CodexLinkWatch: optional WebSocket frame accounting. See WSS/NOTICE.
++mod linkwatch_wire;
+ use crate::RESPONSES_PATH;
+ use crate::auth::SharedAuthProvider;
+ use crate::common::ResponseEvent;
+@@ -429,6 +431,7 @@
+ impl Drop for WsStream {
+     fn drop(&mut self) {
+         self.pump_task.abort();
++        linkwatch_wire::flush();
+     }
+ }
+ 
+@@ -870,7 +873,10 @@
+     let response = connector.connect(request, websocket_config()).await;
+ 
+     let (stream, response) = match response {
+-        Ok((stream, response)) => {
++        Ok((mut stream, response)) => {
++            if url.scheme() == "wss" && linkwatch_wire::start() {
++                stream.set_frame_meter(linkwatch_wire::record);
++            }
+             info!(
+                 status = response.status().as_u16(),
+                 "successfully connected to Responses WebSocket"
+--- a/source/codex-rs/codex-api/src/endpoint/responses_websocket/linkwatch_wire.rs
++++ b/source/codex-rs/codex-api/src/endpoint/responses_websocket/linkwatch_wire.rs
+@@ -0,0 +1,49 @@
++// Modified for CodexLinkWatch: optional WebSocket frame accounting. See WSS/NOTICE.
++//! Optional local byte counts for model sockets only. No URL, headers, or payload are saved.
++use std::io::Write;
++use std::path::PathBuf;
++use std::sync::Mutex;
++use std::sync::OnceLock;
++use std::sync::atomic::{AtomicU64, Ordering};
++use std::time::{Duration, SystemTime, UNIX_EPOCH};
++
++static RX: AtomicU64 = AtomicU64::new(0);
++static TX: AtomicU64 = AtomicU64::new(0);
++static REPORTER: OnceLock<Option<Mutex<Report>>> = OnceLock::new();
++struct Report {
++    path: PathBuf,
++    last: Option<(u64, u64)>,
++}
++fn now() -> u128 {
++    SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis()
++}
++pub(super) fn record(rx: usize, tx: usize) {
++    if rx != 0 { RX.fetch_add(rx as u64, Ordering::Relaxed); }
++    if tx != 0 { TX.fetch_add(tx as u64, Ordering::Relaxed); }
++}
++pub(super) fn flush() {
++    let Some(Some(state)) = REPORTER.get() else { return; };
++    let Ok(mut state) = state.lock() else { return; };
++    let pair = (RX.load(Ordering::Relaxed), TX.load(Ordering::Relaxed));
++    if state.last == Some(pair) { return; }
++    let Ok(mut f) = std::fs::OpenOptions::new().append(true).open(&state.path) else { return; };
++    let line = format!("{},{},{}\n", now(), pair.0, pair.1);
++    if f.write_all(line.as_bytes()).is_ok() { state.last = Some(pair); }
++}
++fn setup() -> Option<Mutex<Report>> {
++    let dir = PathBuf::from(std::env::var_os("CODEX_LINKWATCH_WIRE_DIR")?);
++    if !dir.is_absolute() || !dir.is_dir() { return None; }
++    let path = dir.join(format!("{}-{}.csv", now(), std::process::id()));
++    let mut f = std::fs::OpenOptions::new().create_new(true).write(true).open(&path).ok()?;
++    f.write_all(b"unix_ms,rx_frame_bytes_total,tx_frame_bytes_total\n").ok()?;
++    std::thread::Builder::new().name("linkwatch-meter".to_owned()).spawn(|| loop {
++        std::thread::sleep(Duration::from_millis(750));
++        flush();
++    }).ok()?;
++    Some(Mutex::new(Report {path, last: None}))
++}
++pub(super) fn start() -> bool {
++    let enabled = REPORTER.get_or_init(setup).is_some();
++    if enabled { flush(); }
++    enabled
++}
